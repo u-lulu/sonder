@@ -42,6 +42,7 @@ def log(msg,alert=False):
 				append += f" (<@{ownerid}>)"
 			full_msg = prepend + msg + append
 			if len(full_msg) > 2000:
+				append = "..." + append
 				edge_size = len(prepend) + len(append)
 				full_msg = prepend + msg[:2000-edge_size] + append
 			asyncio.create_task(logging_channel.send(full_msg))
@@ -691,8 +692,6 @@ async def on_ready():
 
 	if len(failed_file_loads) > 0:
 		log(f"Failed to load {len(failed_file_loads)} data files: {', '.join(failed_file_loads)}",True)
-
-	log("Long test message. " + ("A" * 3000))
 
 	asyncio.create_task(backup_generation_loop())
 
