@@ -473,22 +473,28 @@ async def save_character_data(userid=None):
 		owner_object = await bot.get_or_fetch_user(ownerid)
 		await owner_object.send(f"**An error occurred while saving `{userid}.json`!**\n```{e}```")
 
+failed_file_loads = []
+
 if os.path.exists('playerdata'):
 	present_files = os.listdir('playerdata')
 	for filename in present_files:
-		userid = filename.split(".")[0]
-		ploadstart = time()
-		file = open(f'playerdata/{filename}')
-		character_data[userid] = json.load(file)
-		file.close()
-		ploadend = time()
-		loadtime = round(ploadend-ploadstart,5)
-		this_guys_chars = len(character_data[userid]['chars'])
-		this_guys_traits = len(character_data[userid]['traits'])
-		sz = os.stat(f'playerdata/{filename}').st_size
-		size_in_kb = round(sz / (1024), 2)
-		size_in_mb = round(sz / (1024*1024), 2)
-		log(f"Loaded player data for {userid} in {loadtime if loadtime > 0 else '<0.00001'}s ({size_in_kb if size_in_mb < 1 else size_in_mb} {'KB' if size_in_mb < 1 else 'MB'}). Contains {this_guys_chars} characters & {this_guys_traits} custom traits.")
+		try:
+			userid = filename.split(".")[0]
+			ploadstart = time()
+			file = open(f'playerdata/{filename}')
+			character_data[userid] = json.load(file)
+			file.close()
+			ploadend = time()
+			loadtime = round(ploadend-ploadstart,5)
+			this_guys_chars = len(character_data[userid]['chars'])
+			this_guys_traits = len(character_data[userid]['traits'])
+			sz = os.stat(f'playerdata/{filename}').st_size
+			size_in_kb = round(sz / (1024), 2)
+			size_in_mb = round(sz / (1024*1024), 2)
+			log(f"Loaded player data for {userid} in {loadtime if loadtime > 0 else '<0.00001'}s ({size_in_kb if size_in_mb < 1 else size_in_mb} {'KB' if size_in_mb < 1 else 'MB'}). Contains {this_guys_chars} characters & {this_guys_traits} custom traits.")
+		except Exception as e:
+			log(f"Failed to load {filename}: {e}")
+			failed_file_loads.append(filename)
 elif os.path.exists('player_data.json'):
 	log("Old player data found. Converting...")
 	ploadstart = time()
@@ -673,6 +679,9 @@ async def on_ready():
 		report_character_count += len(character_data[player]['chars'])
 		report_trait_count += len(character_data[player]['traits'])
 	log(f"Currently tracking {report_player_count} players, {report_character_count} characters, and {report_trait_count} custom traits.")
+
+	if len(failed_file_loads) > 0:
+		log(f"Failed to load {len(failed_file_loads)} data files: {', '.join(failed_file_loads)}",True)
 
 	asyncio.create_task(backup_generation_loop())
 
