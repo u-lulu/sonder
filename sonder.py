@@ -36,12 +36,21 @@ def log(msg,alert=False):
 	print(date.today(), datetime.now().strftime("| %H:%M:%S |"), msg)
 	try:
 		if logging_channel is not None and not bot.is_closed():
-			full_msg = f"<t:{int(time())}:R> `{msg}`"
+			prepend = f"<t:{int(time())}:R> `"
+			append = "`"
 			if alert:
-				full_msg += f" (<@{ownerid}>)"
+				append += f" (<@{ownerid}>)"
+			full_msg = prepend + msg + append
+			if len(full_msg) > 2000:
+				edge_size = len(prepend) + len(append)
+				full_msg = prepend + msg[:2000-edge_size] + append
 			asyncio.create_task(logging_channel.send(full_msg))
 	except Exception as e:
 		print(date.today(), datetime.now().strftime("| %H:%M:%S |"), f"Could not log previous message: {e}")
+
+# magic spell that gets the bot running
+loop = asyncio.new_event_loop()
+asyncio.set_event_loop(loop)
 
 log("Initializing...")
 boot_time = int(time())
@@ -682,6 +691,8 @@ async def on_ready():
 
 	if len(failed_file_loads) > 0:
 		log(f"Failed to load {len(failed_file_loads)} data files: {', '.join(failed_file_loads)}",True)
+
+	log("Long test message. " + ("A" * 3000))
 
 	asyncio.create_task(backup_generation_loop())
 
